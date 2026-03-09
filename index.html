@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Fuel Tracker</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family:Segoe UI, sans-serif;
+background:#0f172a;
+margin:0;
+color:white;
+}
+
+.container{
+max-width:500px;
+margin:auto;
+padding:20px;
+}
+
+h1{
+text-align:center;
+margin-bottom:20px;
+}
+
+.card{
+background:#1e293b;
+padding:20px;
+border-radius:15px;
+margin-bottom:20px;
+}
+
+input{
+width:100%;
+padding:12px;
+margin:6px 0;
+border:none;
+border-radius:8px;
+background:#334155;
+color:white;
+}
+
+button{
+width:100%;
+padding:12px;
+margin-top:10px;
+border:none;
+border-radius:8px;
+background:#22c55e;
+color:white;
+font-size:16px;
+cursor:pointer;
+}
+
+.stats{
+text-align:center;
+font-size:20px;
+margin-bottom:15px;
+}
+
+.item{
+background:#1e293b;
+padding:15px;
+border-radius:10px;
+margin-bottom:10px;
+}
+
+.delete{
+background:#ef4444;
+margin-top:10px;
+padding:6px 10px;
+border:none;
+border-radius:6px;
+color:white;
+cursor:pointer;
+}
+
+.icon{
+margin-right:6px;
+color:#22c55e;
+}
+
+canvas{
+background:white;
+border-radius:10px;
+margin-top:20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1><i class="fa-solid fa-gas-pump"></i> Fuel Tracker</h1>
+
+<div class="card">
+
+<input type="date" id="date">
+
+<input type="number" id="liters" placeholder="Литры">
+
+<input type="number" id="price" placeholder="Цена за литр">
+
+<input type="number" id="odometer" placeholder="Пробег (км)">
+
+<button onclick="addFuel()">
+<i class="fa-solid fa-plus"></i> Добавить
+</button>
+
+</div>
+
+<div class="stats">
+<i class="fa-solid fa-chart-line"></i>
+Средний расход: <span id="consumption">0</span> л / 100 км
+</div>
+
+<canvas id="chart"></canvas>
+
+<h3><i class="fa-solid fa-clock"></i> История</h3>
+
+<div id="list"></div>
+
+</div>
+
+<script>
+
+let data = JSON.parse(localStorage.getItem("fuelData")) || [];
+
+let chart;
+
+function save(){
+localStorage.setItem("fuelData", JSON.stringify(data));
+}
+
+function addFuel(){
+
+let date = document.getElementById("date").value;
+let liters = Number(document.getElementById("liters").value);
+let price = Number(document.getElementById("price").value);
+let odometer = Number(document.getElementById("odometer").value);
+
+let total = liters * price;
+
+data.push({
+date,
+liters,
+price,
+odometer,
+total
+});
+
+save();
+render();
+
+}
+
+function deleteItem(i){
+
+data.splice(i,1);
+
+save();
+render();
+
+}
+
+function calcConsumption(){
+
+if(data.length < 2) return 0;
+
+let last = data[data.length-1];
+let prev = data[data.length-2];
+
+let distance = last.odometer - prev.odometer;
+
+let cons = (last.liters / distance) * 100;
+
+return cons.toFixed(2);
+
+}
+
+function render(){
+
+let list = document.getElementById("list");
+list.innerHTML = "";
+
+data.forEach((item,i)=>{
+
+list.innerHTML += `
+<div class="item">
+
+<b>${item.date}</b><br>
+
+<i class="fa-solid fa-gas-pump icon"></i>${item.liters} л<br>
+<i class="fa-solid fa-money-bill icon"></i>${item.price} за литр<br>
+<i class="fa-solid fa-receipt icon"></i>${item.total} сумма<br>
+<i class="fa-solid fa-road icon"></i>${item.odometer} км
+
+<br>
+
+<button class="delete" onclick="deleteItem(${i})">
+<i class="fa-solid fa-trash"></i> Удалить
+</button>
+
+</div>
+`;
+
+});
+
+document.getElementById("consumption").innerText = calcConsumption();
+
+drawChart();
+
+}
+
+function drawChart(){
+
+let ctx = document.getElementById("chart");
+
+let labels = data.map(i=>i.date);
+let values = data.map(i=>i.liters);
+
+if(chart) chart.destroy();
+
+chart = new Chart(ctx,{
+type:"line",
+data:{
+labels:labels,
+datasets:[{
+label:"Литры топлива",
+data:values,
+borderWidth:3
+}]
+}
+});
+
+}
+
+render();
+
+</script>
+
+</body>
+</html>
